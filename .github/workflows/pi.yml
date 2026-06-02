@@ -103,14 +103,33 @@ jobs:
                     --model deepseek-v4-pro \
                     --tools read,write,edit,bash,grep,find,ls \
                     --thinking high \
-                    --no-session \
+                    --mode json \
+                    --session-dir .pi-session \
                     --no-extensions \
                     --no-skills \
-                    | tee pi-output.md
+                    | tee pi-events.jsonl
+
+            - name: Export session transcript (HTML)
+              if: always()
+              run: |
+                  sid=$(ls -t .pi-session/*.json 2>/dev/null | head -1)
+                  if [ -n "$sid" ]; then
+                    npx -y @mariozechner/pi-coding-agent --export pi-transcript.html --session "$sid" || true
+                  fi
+
+            - name: Upload Pi transcript
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: pi-transcript
+                  path: |
+                      pi-events.jsonl
+                      pi-transcript.html
+                  if-no-files-found: ignore
 
             - name: Open pull request
               run: |
-                  rm -f .pi-prompt.txt pi-output.md
+                  rm -rf .pi-prompt.txt pi-events.jsonl pi-transcript.html .pi-session
                   if [ -z "$(git status --porcelain)" ]; then
                     gh issue comment "$ISSUE_NUMBER" --repo "$REPO" \
                       --body "Pi made no file changes — nothing to open a PR for. [logs]($RUN_URL)"
@@ -128,7 +147,7 @@ jobs:
                     --base main \
                     --head "$BRANCH" \
                     --title "pi: address #${ISSUE_NUMBER}" \
-                    --body "Automated changes by **Pi** (DeepSeek, model \`deepseek-reasoner\`) for #${ISSUE_NUMBER}.
+                    --body "Automated changes by **Pi** (DeepSeek, model \`deepseek-v4-pro\`) for #${ISSUE_NUMBER}.
 
                   Triggered via the \`pi\` workflow. [CI run]($RUN_URL)
 

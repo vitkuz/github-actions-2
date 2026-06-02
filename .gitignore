@@ -24,3 +24,9 @@ logs
 # Misc
 .cache
 .npm
+
+# Pi agent run artifacts (transcripts / sessions)
+.pi-session
+pi-events.jsonl
+pi-transcript.html
+pi-output.md
